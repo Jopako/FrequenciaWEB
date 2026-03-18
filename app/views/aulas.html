@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aulas Registradas</title>
+  <link rel="stylesheet" href="/styles/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1 class="site-brand">Registro de Frequencia</h1>
+    <nav class="site-nav">
+      <a href="/">Inicio</a>
+      <a href="/professor">Professor</a>
+      <a href="/coordenacao-pooling">Polling</a>
+      <a href="/coordenacao-long">Long Polling</a>
+      <a href="/coordenacao-ws">WebSocket</a>
+      <a class="is-current" href="/aulas">Aulas</a>
+    </nav>
+  </header>
+
+  <main class="site-main">
+    <h2>Aulas Registradas</h2>
+    <ul id="lista-aulas"></ul>
+  </main>
+
+  <footer class="site-footer">
+    Consulte o historico de presencas por data
+  </footer>
+
+  <script>
+    async function carregarAulas() {
+      const resposta = await fetch("/diario");
+      const diario = await resposta.json();
+      const lista = document.getElementById("lista-aulas");
+
+      lista.innerHTML = "";
+
+      if (!diario.aulas || diario.aulas.length === 0) {
+        lista.innerHTML = "<li>Nenhuma aula registrada.</li>";
+        return;
+      }
+
+      diario.aulas.forEach((aula) => {
+        const totalMarcadas = Object.keys(aula.presencas || {}).length;
+        const item = document.createElement("li");
+        item.textContent = `${aula.data} - ${totalMarcadas} presencas marcadas`;
+        lista.appendChild(item);
+      });
+    }
+
+    carregarAulas();
+  </script>
+</body>
+</html>

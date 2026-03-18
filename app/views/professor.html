@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel do Professor</title>
+  <link rel="stylesheet" href="/styles/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1 class="site-brand">Registro de Frequencia</h1>
+    <nav class="site-nav">
+      <a href="/">Inicio</a>
+      <a class="is-current" href="/professor">Professor</a>
+      <a href="/coordenacao-pooling">Polling</a>
+      <a href="/coordenacao-long">Long Polling</a>
+      <a href="/coordenacao-ws">WebSocket</a>
+      <a href="/aulas">Aulas</a>
+    </nav>
+  </header>
+
+  <main class="site-main">
+    <h2>Lista de Presencas</h2>
+
+    <div id="divbutton">
+      <button id="bt" onclick="novaAula()">Criar Aula de Hoje</button>
+      <button id="bt" onclick="marcarTodos()">Marcar Todos como Presentes</button>
+      <button id="bt" onclick="removerAula()">Remover Aula de Hoje</button>
+
+      <ul id="lista"></ul>
+    </div>
+
+  
+  </main>
+
+  <footer class="site-footer">
+    Controle de chamada em tempo real para o professor
+  </footer>
+
+  <script>
+    function statusClass(status) {
+      if (status === "Presente") return "status status-presente";
+      if (status === "Ausente" || status === "Não presente") return "status status-ausente";
+      return "status status-nao-marcado";
+    }
+
+    async function carregar() {
+      const res = await fetch("/diario");
+      const diario = await res.json();
+
+      const dataHoje = new Date().toISOString().split("T")[0];
+      const aula = diario.aulas.find((a) => a.data === dataHoje);
+
+      const lista = document.getElementById("lista");
+      lista.innerHTML = "";
+
+      diario.alunos.forEach((aluno) => {
+        const status = aula?.presencas[aluno.matricula] || "Não marcado";
+
+        
+
+        lista.innerHTML += `
+        <li>
+          ${aluno.nome} - <span class="${statusClass(status)}">${status}</span>
+          <button onclick="marcar('${aluno.matricula}','Presente')">Presente</button>
+          <button onclick="marcar('${aluno.matricula}','Ausente')">Ausente</button>
+        </li>
+      `;
+      });
+    }
+
+    async function novaAula() {
+      await fetch("/nova-aula", { method: "POST" });
+      
+      carregar();
+    }
+
+    async function removerAula() {
+      const data = new Date().toISOString().split("T")[0];
+      await fetch("/aula/" + data, { method: "DELETE" });
+      carregar();
+    }
+
+    async function marcar(matricula, status) {
+      await fetch("/marcar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ matricula, status })
+      });
+      carregar();
+    }
+
+    async function marcarTodos() {
+      const data = new Date().toISOString().split("T")[0];
+      await fetch("/marcar-todos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data, status: "Presente" })
+      });
+      carregar();
+    }
+
+    carregar();
+  </script>
+</body>
+</html>

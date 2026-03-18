@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coordenacao - Long Polling</title>
+  <link rel="stylesheet" href="/styles/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1 class="site-brand">Registro de Frequencia</h1>
+    <nav class="site-nav">
+      <a href="/">Inicio</a>
+      <a href="/professor">Professor</a>
+      <a href="/coordenacao-pooling">Polling</a>
+      <a class="is-current" href="/coordenacao-long">Long Polling</a>
+      <a href="/coordenacao-ws">WebSocket</a>
+      <a href="/aulas">Aulas</a>
+    </nav>
+  </header>
+
+  <main class="site-main">
+    <h2>Coordenacao - Long Polling</h2>
+    <ul id="lista"></ul>
+  </main>
+
+  <footer class="site-footer">
+    Atualizacao sob demanda assim que houver mudancas
+  </footer>
+
+  <script>
+    function statusClass(status) {
+      if (status === "Presente") return "status status-presente";
+      if (status === "Ausente" || status === "Não presente") return "status status-ausente";
+      return "status status-nao-marcado";
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch("/long-poll");
+        const diario = await res.json();
+
+        if (!diario.timeout) {
+          const dataHoje = new Date().toISOString().split("T")[0];
+          const aula = diario.aulas ? diario.aulas.find((a) => a.data === dataHoje) : null;
+
+          const lista = document.getElementById("lista");
+          lista.innerHTML = "";
+
+          if (aula) {
+            diario.alunos.forEach((aluno) => {
+              const status = aula.presencas[aluno.matricula] || "Não marcado";
+              lista.innerHTML += `<li>${aluno.nome} - <span class="${statusClass(status)}">${status}</span></li>`;
+            });
+          }
+        }
+      } catch (e) {
+        console.error("Erro no poll:", e);
+      }
+
+      poll();
+    }
+
+    poll();
+  </script>
+</body>
+</html>

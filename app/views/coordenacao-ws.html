@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coordenacao - WebSocket</title>
+  <link rel="stylesheet" href="/styles/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1 class="site-brand">Registro de Frequencia</h1>
+    <nav class="site-nav">
+      <a href="/">Inicio</a>
+      <a href="/professor">Professor</a>
+      <a href="/coordenacao-pooling">Polling</a>
+      <a href="/coordenacao-long">Long Polling</a>
+      <a class="is-current" href="/coordenacao-ws">WebSocket</a>
+      <a href="/aulas">Aulas</a>
+    </nav>
+  </header>
+
+  <main class="site-main">
+    <h2>Coordenacao - WebSocket</h2>
+    <ul id="lista"></ul>
+  </main>
+
+  <footer class="site-footer">
+    Canal persistente para notificacao imediata
+  </footer>
+
+  <script>
+    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+    const socket = new WebSocket(`${protocol}://${window.location.host}`);
+    const lista = document.getElementById("lista");
+
+    function statusClass(status) {
+      if (status === "Presente") return "status status-presente";
+      if (status === "Ausente" || status === "Não presente") return "status status-ausente";
+      return "status status-nao-marcado";
+    }
+
+    function render(diario) {
+      const dataHoje = new Date().toISOString().split("T")[0];
+      const aula = diario.aulas ? diario.aulas.find((a) => a.data === dataHoje) : null;
+
+      lista.innerHTML = "";
+
+      if (!aula) {
+        lista.innerHTML = "<li>Nenhuma aula criada hoje.</li>";
+        return;
+      }
+
+      diario.alunos.forEach((aluno) => {
+        const status = aula.presencas[aluno.matricula] || "Não marcado";
+        lista.innerHTML += `<li>${aluno.nome} - <span class="${statusClass(status)}">${status}</span></li>`;
+      });
+    }
+
+    socket.onopen = () => {
+      console.log("WebSocket conectado.");
+    };
+
+    socket.onmessage = (event) => {
+      try {
+        const dados = JSON.parse(event.data);
+        render(dados);
+      } catch (e) {
+        console.error("Mensagem WS invalida:", e);
+      }
+    };
+
+    socket.onclose = () => {
+      console.log("WebSocket desconectado.");
+    };
+
+    socket.onerror = (err) => {
+      console.error("Erro no WebSocket:", err);
+    };
+  </script>
+</body>
+</html>
